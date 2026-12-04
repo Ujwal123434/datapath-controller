@@ -169,8 +169,3 @@ Columns: `time`, `P`, `done`
 
 ---
 
-## Credits
-
-Based on NPTEL *Hardware Modeling Using Verilog*, Lecture 25 (Datapath and Controller Design, Part 1) by Prof. Indranil Sengupta, IIT Kharagpur.
-
-Author: UKL, [github.com/Ujwal123434](https://github.com/Ujwal123434)
