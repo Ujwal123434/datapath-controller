@@ -1,10 +1,14 @@
-Repeated Addition Multiplier (Verilog)
+# Repeated Addition Multiplier (Verilog)
 
+A sequential multiplier in Verilog that computes `P = A × B` by adding `A` to itself `B` times. The design is split into a **datapath** (registers, adder, comparator) and a **controller** (FSM), the standard way to partition a complex digital system.
 
-A sequential multiplier in Verilog that computes `P = A × B` by adding `A` to itself `B` times. The design is split into a datapath (registers, adder, comparator) and a controller (FSM), the standard way to partition a complex digital system.
+![Language](https://img.shields.io/badge/language-Verilog-blue)
+![Simulator](https://img.shields.io/badge/sim-Vivado%20Simulator-green)
 
 ---
-Algorithm
+
+## Algorithm
+
 ```
 Read A, B
 P = 0
@@ -14,9 +18,13 @@ do {
 } while (B != 0)
 STOP
 ```
-Assumption: `B` is non-zero (the loop always runs at least once).
+
+> **Assumption:** `B` is non-zero (the loop always runs at least once).
+
 ---
-Architecture
+
+## Architecture
+
 ```
             ┌──────────────┐   LdA, LdB, LdP, clrP, decB   ┌──────────────┐
  data_in ──►│              │◄──────────────────────────────│              │◄── start
@@ -25,44 +33,60 @@ Architecture
             └──────┬───────┘                               └──────┬───────┘
                    └─────────────────────── clk ──────────────────┘
 ```
-Datapath blocks
-Block	Module	Function
-A	`PIPO1`	Holds the multiplicand (parallel-in parallel-out)
-P	`PIPO2`	Accumulates the product, with synchronous clear
-B	`CNTR`	Holds the multiplier, loadable down-counter
-ADDER	`ADD`	Computes `Z = X + Y` (A + P)
-COMP	`EQZ`	Raises `eqz` when B == 0
+
+### Datapath blocks
+
+| Block | Module  | Function                                          |
+|-------|---------|---------------------------------------------------|
+| A     | `PIPO1` | Holds the multiplicand (parallel-in parallel-out) |
+| P     | `PIPO2` | Accumulates the product, with synchronous clear   |
+| B     | `CNTR`  | Holds the multiplier, loadable down-counter       |
+| ADDER | `ADD`   | Computes `Z = X + Y` (A + P)                      |
+| COMP  | `EQZ`   | Raises `eqz` when `B == 0`                        |
+
 All registers are 16 bits wide and share a common `Bus` fed by `data_in`.
-Control signals
-Signal	Direction	Meaning
-`LdA`	controller → DP	Load A from bus
-`LdB`	controller → DP	Load B from bus
-`LdP`	controller → DP	Load P with adder output Z
-`clrP`	controller → DP	Clear P to 0
-`decB`	controller → DP	Decrement B
-`eqz`	DP → controller	B reached zero
-`start`	external → ctrl	Begin multiplication
-`done`	ctrl → external	Multiplication finished
-Controller FSM
+
+### Control signals
+
+| Signal  | Direction       | Meaning                    |
+|---------|-----------------|----------------------------|
+| `LdA`   | controller → DP | Load A from bus            |
+| `LdB`   | controller → DP | Load B from bus            |
+| `LdP`   | controller → DP | Load P with adder output Z |
+| `clrP`  | controller → DP | Clear P to 0               |
+| `decB`  | controller → DP | Decrement B                |
+| `eqz`   | DP → controller | B reached zero             |
+| `start` | external → ctrl | Begin multiplication       |
+| `done`  | ctrl → external | Multiplication finished    |
+
+### Controller FSM
+
 ```
 S0 ──start──► S1 ──► S2 ──► S3 ──eqz──► S4
                             ▲   │
                             └───┘ !eqz
 ```
-State	Action
-S0	Idle, wait for `start`
-S1	`A = data_in` (assert `LdA`)
-S2	`B = data_in`, `P = 0` (`LdB`, `clrP`)
-S3	`P = P + A`, `B = B - 1` (`LdP`, `decB`); loop until `eqz`
-S4	`done = 1`
-Schematic
+
+| State | Action                                                     |
+|-------|------------------------------------------------------------|
+| S0    | Idle, wait for `start`                                     |
+| S1    | `A = data_in` (assert `LdA`)                               |
+| S2    | `B = data_in`, `P = 0` (assert `LdB`, `clrP`)              |
+| S3    | `P = P + A`, `B = B - 1` (`LdP`, `decB`); loop until `eqz` |
+| S4    | `done = 1`                                                 |
+
+### Schematic
+
 ![RTL schematic](schematic.png)
+
 ---
-Repository structure
+
+## Repository structure
+
 ```
 repeated-addition-multiplier/
 ├── ADD.v             # adder
-├── CNTR.v            # register/counter B
+├── CNTR.v            # register / down-counter B
 ├── controller.v      # FSM controller
 ├── EQz.v             # zero comparator
 ├── MUL_datapath.v    # top-level datapath
@@ -70,19 +94,36 @@ repeated-addition-multiplier/
 ├── PIPO1.v           # register A
 ├── PIPO2.v           # register P (with clear)
 ├── README.md
-├── schematic.png     # RTL schematic
-└── waveform.png      # GTKWave simulation screenshot
+├── schematic.png     # RTL schematic (Vivado elaborated design)
+└── waveform.png      # simulation waveform screenshot
 ```
+
 ---
-Simulation
+
+## Simulation
+
 The testbench loads `A = 17` (at t = 17) and `B = 5` (at t = 27), then pulses `start`.
-Run with Icarus Verilog:
+
+### Run in Vivado
+
+1. Create a new RTL project and add all `.v` files as **design sources**.
+2. Add `MUL_test.v` as a **simulation source** and set `MUL_test` as the top module.
+3. Click **Run Simulation → Run Behavioral Simulation**.
+4. Run for at least `100 ns` and add `clk`, `start`, `data_in`, `DP.Y` (P), `DP.Bout` and `done` to the waveform.
+5. For the schematic: **RTL Analysis → Open Elaborated Design → Schematic**.
+
+### Run with Icarus Verilog (optional)
+
 ```bash
 iverilog -o mul.out *.v
 vvp mul.out
 gtkwave mul.vcd
 ```
-Expected output (`time  P  done`)
+
+### Expected output
+
+Columns: `time`, `P`, `done`
+
 ```
   0   x  x
   6   x  0
@@ -94,13 +135,26 @@ Expected output (`time  P  done`)
  85  85  0
  88  85  1
 ```
-`17 × 5 = 85`. P goes up by 17 on each clock and `done` goes high once B reaches 0.
-Waveform
-![GTKWave waveform](waveform.png)
+
+`17 × 5 = 85`. P increases by 17 on every clock, and `done` goes high once B reaches 0.
+
+### Waveform
+
+![Simulation waveform](waveform.png)
+
 ---
-Known limitations / next steps
-The controller uses `#` delays and an `initial`-style testbench flow, which is fine for simulation but not synthesizable. For FPGA/ASIC, rewrite with a synchronous reset, a `next_state` block and registered outputs (no delays).
-Only 16-bit operands, and the product is truncated to 16 bits (no overflow flag).
-`B = 0` is not handled (the loop would run 65536 times).
-Possible upgrades: shift-add multiplier for comparison, Booth's algorithm (Lecture 27), FPGA implementation on Basys3.
+
+## Known limitations / next steps
+
+- The controller uses `#` delays, which is fine for simulation but **not synthesizable**. For FPGA/ASIC, rewrite it with a synchronous reset, a separate `next_state` block and registered outputs (no delays).
+- Operands are 16-bit and the product is truncated to 16 bits (no overflow flag).
+- `B = 0` is not handled (the loop would run 65536 times).
+- Possible upgrades: shift-add multiplier for comparison, Booth's algorithm, FPGA implementation on Basys3.
+
 ---
+
+## Credits
+
+Based on NPTEL *Hardware Modeling Using Verilog*, Lecture 25 (Datapath and Controller Design, Part 1) by Prof. Indranil Sengupta, IIT Kharagpur.
+
+Author: UKL, [github.com/Ujwal123434](https://github.com/Ujwal123434)
