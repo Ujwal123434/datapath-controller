@@ -2,8 +2,24 @@
 
 A sequential multiplier in Verilog that computes `P = A × B` by adding `A` to itself `B` times. The design is split into a **datapath** (registers, adder, comparator) and a **controller** (FSM), the standard way to partition a complex digital system.
 
-![Language](https://img.shields.io/badge/language-Verilog-blue)
-![Simulator](https://img.shields.io/badge/sim-Vivado%20Simulator-green)
+## Overview
+
+A fully combinational multiplier needs a large array of adders. This project takes the simplest sequential approach instead, **repeated addition**, which reuses a single adder over many clock cycles and trades speed for hardware size. To compute `17 × 5`, the hardware starts with `P = 0` and adds `17` five times, counting `B` down from 5 to 0.
+
+The design follows the classic **datapath and controller** methodology used in RTL design:
+
+- **Datapath:** the hardware that actually holds and processes data. It contains the registers for `A`, `P` and `B`, a 16-bit adder, and a zero comparator. It performs operations only when told to.
+- **Controller:** a finite state machine (FSM) that decides *when* each operation happens. It drives control signals (`LdA`, `LdB`, `LdP`, `clrP`, `decB`) to the datapath in the correct order, and reads back a single status signal (`eqz`) to know when to stop.
+
+Keeping the two parts separate makes the design easier to understand, debug and extend. The same datapath can be reused with a different controller, and the controller can be modified without touching the data-processing blocks. This is the same structure that scales up to more complex designs such as Booth's multiplier, GCD computation and processor control units.
+
+### Key features
+
+- 16-bit operands with a shared bus (`data_in`) for loading `A` and `B`
+- 5-state FSM (`S0` to `S4`) with `start` / `done` handshake
+- Modular design with one module per hardware block (`PIPO`, `CNTR`, `ADD`, `EQZ`)
+- Self-contained testbench with `$monitor` output and VCD dump
+- Verified in simulation: `17 × 5 = 85`
 
 ---
 
