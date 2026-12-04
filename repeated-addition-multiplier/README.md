@@ -1,29 +1,29 @@
-# Repeated Addition Multiplier (Verilog)
+# ➕ Repeated Addition Multiplier (Verilog)
 
 A sequential multiplier in Verilog that computes `P = A × B` by adding `A` to itself `B` times. The design is split into a **datapath** (registers, adder, comparator) and a **controller** (FSM), the standard way to partition a complex digital system.
 
-## Overview
+## 📖 Overview
 
 A fully combinational multiplier needs a large array of adders. This project takes the simplest sequential approach instead, **repeated addition**, which reuses a single adder over many clock cycles and trades speed for hardware size. To compute `17 × 5`, the hardware starts with `P = 0` and adds `17` five times, counting `B` down from 5 to 0.
 
 The design follows the classic **datapath and controller** methodology used in RTL design:
 
-- **Datapath:** the hardware that actually holds and processes data. It contains the registers for `A`, `P` and `B`, a 16-bit adder, and a zero comparator. It performs operations only when told to.
-- **Controller:** a finite state machine (FSM) that decides *when* each operation happens. It drives control signals (`LdA`, `LdB`, `LdP`, `clrP`, `decB`) to the datapath in the correct order, and reads back a single status signal (`eqz`) to know when to stop.
+- 🧱 **Datapath:** the hardware that actually holds and processes data. It contains the registers for `A`, `P` and `B`, a 16-bit adder, and a zero comparator. It performs operations only when told to.
+- 🎛️ **Controller:** a finite state machine (FSM) that decides *when* each operation happens. It drives control signals (`LdA`, `LdB`, `LdP`, `clrP`, `decB`) to the datapath in the correct order, and reads back a single status signal (`eqz`) to know when to stop.
 
 Keeping the two parts separate makes the design easier to understand, debug and extend. The same datapath can be reused with a different controller, and the controller can be modified without touching the data-processing blocks. This is the same structure that scales up to more complex designs such as Booth's multiplier, GCD computation and processor control units.
 
-### Key features
+### ✨ Key features
 
-- 16-bit operands with a shared bus (`data_in`) for loading `A` and `B`
-- 5-state FSM (`S0` to `S4`) with `start` / `done` handshake
-- Modular design with one module per hardware block (`PIPO`, `CNTR`, `ADD`, `EQZ`)
-- Self-contained testbench with `$monitor` output and VCD dump
-- Verified in simulation: `17 × 5 = 85`
+- 🔢 16-bit operands with a shared bus (`data_in`) for loading `A` and `B`
+- 🔁 5-state FSM (`S0` to `S4`) with `start` / `done` handshake
+- 🧩 Modular design with one module per hardware block (`PIPO`, `CNTR`, `ADD`, `EQZ`)
+- 🧪 Self-contained testbench with `$monitor` output and VCD dump
+- ✅ Verified in simulation: `17 × 5 = 85`
 
 ---
 
-## Algorithm
+## 🧮 Algorithm
 
 ```
 Read A, B
@@ -35,11 +35,11 @@ do {
 STOP
 ```
 
-> **Assumption:** `B` is non-zero (the loop always runs at least once).
+> ⚠️ **Assumption:** `B` is non-zero (the loop always runs at least once).
 
 ---
 
-## Architecture
+## 🏗️ Architecture
 
 ```
             ┌──────────────┐   LdA, LdB, LdP, clrP, decB   ┌──────────────┐
@@ -50,7 +50,7 @@ STOP
                    └─────────────────────── clk ──────────────────┘
 ```
 
-### Datapath blocks
+### 🧱 Datapath blocks
 
 | Block | Module  | Function                                          |
 |-------|---------|---------------------------------------------------|
@@ -62,7 +62,7 @@ STOP
 
 All registers are 16 bits wide and share a common `Bus` fed by `data_in`.
 
-### Control signals
+### 📡 Control signals
 
 | Signal  | Direction       | Meaning                    |
 |---------|-----------------|----------------------------|
@@ -75,7 +75,7 @@ All registers are 16 bits wide and share a common `Bus` fed by `data_in`.
 | `start` | external → ctrl | Begin multiplication       |
 | `done`  | ctrl → external | Multiplication finished    |
 
-### Controller FSM
+### 🔄 Controller FSM
 
 ```
 S0 ──start──► S1 ──► S2 ──► S3 ──eqz──► S4
@@ -91,13 +91,13 @@ S0 ──start──► S1 ──► S2 ──► S3 ──eqz──► S4
 | S3    | `P = P + A`, `B = B - 1` (`LdP`, `decB`); loop until `eqz` |
 | S4    | `done = 1`                                                 |
 
-### Schematic
+### 🖼️ Schematic
 
 ![RTL schematic](schematic.png)
 
 ---
 
-## Repository structure
+## 📁 Repository structure
 
 ```
 repeated-addition-multiplier/
@@ -116,11 +116,11 @@ repeated-addition-multiplier/
 
 ---
 
-## Simulation
+## 🔬 Simulation
 
 The testbench loads `A = 17` (at t = 17) and `B = 5` (at t = 27), then pulses `start`.
 
-### Run in Vivado
+### ▶️ Run in Vivado
 
 1. Create a new RTL project and add all `.v` files as **design sources**.
 2. Add `MUL_test.v` as a **simulation source** and set `MUL_test` as the top module.
@@ -128,7 +128,7 @@ The testbench loads `A = 17` (at t = 17) and `B = 5` (at t = 27), then pulses `s
 4. Run for at least `100 ns` and add `clk`, `start`, `data_in`, `DP.Y` (P), `DP.Bout` and `done` to the waveform.
 5. For the schematic: **RTL Analysis → Open Elaborated Design → Schematic**.
 
-### Run with Icarus Verilog (optional)
+### 🛠️ Run with Icarus Verilog (optional)
 
 ```bash
 iverilog -o mul.out *.v
@@ -136,7 +136,7 @@ vvp mul.out
 gtkwave mul.vcd
 ```
 
-### Expected output
+### 📊 Expected output
 
 Columns: `time`, `P`, `done`
 
@@ -154,18 +154,18 @@ Columns: `time`, `P`, `done`
 
 `17 × 5 = 85`. P increases by 17 on every clock, and `done` goes high once B reaches 0.
 
-### Waveform
+### 🌊 Waveform
 
 ![Simulation waveform](waveform.png)
 
 ---
 
-## Known limitations / next steps
+## 🚧 Known limitations / next steps
 
-- The controller uses `#` delays, which is fine for simulation but **not synthesizable**. For FPGA/ASIC, rewrite it with a synchronous reset, a separate `next_state` block and registered outputs (no delays).
-- Operands are 16-bit and the product is truncated to 16 bits (no overflow flag).
-- `B = 0` is not handled (the loop would run 65536 times).
-- Possible upgrades: shift-add multiplier for comparison, Booth's algorithm, FPGA implementation on Basys3.
+- ⏱️ The controller uses `#` delays, which is fine for simulation but **not synthesizable**. For FPGA/ASIC, rewrite it with a synchronous reset, a separate `next_state` block and registered outputs (no delays).
+- 📏 Operands are 16-bit and the product is truncated to 16 bits (no overflow flag).
+- 🚫 `B = 0` is not handled (the loop would run 65536 times).
+- 🚀 Possible upgrades: shift-add multiplier for comparison, Booth's algorithm, FPGA implementation on Basys3.
 
 ---
 
