@@ -1,4 +1,4 @@
-# Repeated Addition Multiplier (Verilog)
+# Repeated Addition Multiplier 
 
 A sequential multiplier in Verilog that computes `P = A × B` by adding `A` to itself `B` times. The design is split into a **datapath** (registers, adder, comparator) and a **controller** (FSM), the standard way to partition a complex digital system.
 
